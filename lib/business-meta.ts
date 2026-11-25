@@ -34,6 +34,22 @@ export function profilHref(betriebId: string | undefined, jahr: number): string 
   return pageHref("/profil", betriebId, jahr);
 }
 
+/**
+ * Where to show a booking after it was saved.
+ * Staying in the same business and year needs no navigation.
+ */
+export function savedBuchungHref(
+  currentBusinessId: string,
+  currentYear: number,
+  targetBusinessId: string,
+  datum: string,
+): string | null {
+  const year = Number(datum.slice(0, 4));
+  const targetYear = Number.isInteger(year) ? year : currentYear;
+  if (targetBusinessId === currentBusinessId && targetYear === currentYear) return null;
+  return buchungenHref(targetBusinessId, targetYear);
+}
+
 export function betriebArtLabel(art: BetriebArt): string {
   return art === "gewerblich" ? "Gewerblich" : "Freiberuflich";
 }

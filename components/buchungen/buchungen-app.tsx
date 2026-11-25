@@ -23,7 +23,12 @@ import {
   BetriebDialog,
   type BetriebFormValues,
 } from "@/components/betriebe/betrieb-dialog";
-import { betriebArtLabel, buchungenHref, rememberBetrieb } from "@/lib/business-meta";
+import {
+  betriebArtLabel,
+  buchungenHref,
+  rememberBetrieb,
+  savedBuchungHref,
+} from "@/lib/business-meta";
 import { artLabel, getKategorie } from "@/lib/categories";
 import type { ImportMapping } from "@/lib/csv-import";
 import type { EntrySuggestions } from "@/lib/suggestions";
@@ -44,6 +49,17 @@ import { ImportDialog } from "./import-dialog";
 import { Totals } from "./totals";
 
 const collator = new Intl.Collator("de");
+
+function categoryInput(buchung: Buchung, kategorieId: string): BuchungInput {
+  return {
+    typ: buchung.typ,
+    kategorieId,
+    konto: buchung.konto,
+    bezeichnung: buchung.bezeichnung,
+    datum: buchung.datum,
+    betragCent: buchung.betragCent,
+  };
+}
 
 function compare(a: Buchung, b: Buchung, key: SortKey): number {
   switch (key) {
@@ -239,16 +255,50 @@ export function BuchungenApp({
       } else {
         toast.success(dialog.buchung ? "Buchung gespeichert" : "Buchung angelegt");
       }
-      const neuesJahr = Number(input.datum.slice(0, 4));
       closeDialog();
+      const href = savedBuchungHref(betrieb.id, jahr, ziel, input.datum);
       startTransition(() => {
-        if (ziel === betrieb.id && neuesJahr !== jahr) {
-          router.push(buchungenHref(betrieb.id, neuesJahr));
-        } else {
-          router.refresh();
-        }
+        if (href) router.push(href);
+        else router.refresh();
       });
       return null;
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleAssignCategory = async (buchung: Buchung, kategorieId: string) => {
+    if (saving || buchung.typ !== "ausgabe" || buchung.kategorieId) return;
+    setSaving(true);
+    try {
+      const result = await updateBuchungAction(buchung.id, categoryInput(buchung, kategorieId));
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
+      startTransition(() => router.refresh());
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleMove = async (buchung: Buchung, zielId: string) => {
+    if (saving || !betrieb || zielId === betrieb.id) return;
+    setSaving(true);
+    try {
+      const { id, ...input } = buchung;
+      const result = await updateBuchungAction(id, input, zielId);
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
+      const zielName = betriebe.find((item) => item.id === zielId)?.name;
+      toast.success(`Buchung nach ${zielName ?? "anderem Betrieb"} verschoben`);
+      const href = savedBuchungHref(betrieb.id, jahr, zielId, buchung.datum);
+      startTransition(() => {
+        if (href) router.push(href);
+        else router.refresh();
+      });
     } finally {
       setSaving(false);
     }
@@ -435,10 +485,21 @@ export function BuchungenApp({
                   onSort={handleSort}
                   onEdit={openEdit}
                   onDelete={setToDelete}
+                  betriebe={betriebe}
+                  betriebId={betrieb?.id}
+                  onMove={betrieb ? handleMove : undefined}
+                  onAssignCategory={handleAssignCategory}
                 />
               </div>
               <div className="md:hidden">
-                <BuchungenList buchungen={sichtbar} onEdit={openEdit} />
+                <BuchungenList
+                  buchungen={sichtbar}
+                  onEdit={openEdit}
+                  betriebe={betriebe}
+                  betriebId={betrieb?.id}
+                  onMove={betrieb ? handleMove : undefined}
+                  onAssignCategory={handleAssignCategory}
+                />
               </div>
               <div className="overflow-hidden rounded-b-[5px]">
                 <Totals

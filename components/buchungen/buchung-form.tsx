@@ -318,14 +318,12 @@ export function BuchungForm({
         {betriebe.length > 1 && (
           <Field
             id={`${uid}-betrieb`}
-            label="Betrieb"
+            label={buchung ? "Verschieben nach" : "Betrieb"}
             error={errors.betrieb}
             hint={
               buchung && zielBetrieb !== betriebId
-                ? "Die Buchung wird in diesen Betrieb verschoben."
-                : buchung
-                  ? "Anderer Betrieb verschiebt die Buchung."
-                  : undefined
+                ? "Beim Speichern wechselt die Buchung in diesen Betrieb."
+                : undefined
             }
           >
             {(field) => (

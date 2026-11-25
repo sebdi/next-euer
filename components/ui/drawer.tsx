@@ -4,7 +4,14 @@ import * as React from "react";
 import { Drawer as DrawerPrimitive } from "vaul";
 import { cn } from "@/lib/utils";
 
-const Drawer = DrawerPrimitive.Root;
+function Drawer({
+  repositionInputs = false,
+  ...props
+}: React.ComponentProps<typeof DrawerPrimitive.Root>) {
+  // Vaul otherwise lifts the whole sheet by the keyboard height. A nearly
+  // full-screen sheet then sits above the viewport and only the footer remains.
+  return <DrawerPrimitive.Root repositionInputs={repositionInputs} {...props} />;
+}
 
 function DrawerContent({
   className,

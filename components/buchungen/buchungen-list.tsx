@@ -1,17 +1,27 @@
 "use client";
 
+import { MissingCategoryButton } from "@/components/buchungen/missing-category-button";
+import { MoveBuchungMenu } from "@/components/buchungen/move-buchung-menu";
 import { artLabel } from "@/lib/categories";
 import { formatDatum, formatEuro, formatEuroSigned } from "@/lib/format";
-import type { Buchung } from "@/lib/types";
+import type { Betrieb, Buchung } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 /** Kompakte Buchungsliste für kleine Bildschirme */
 export function BuchungenList({
   buchungen,
   onEdit,
+  betriebe = [],
+  betriebId = "",
+  onMove,
+  onAssignCategory,
 }: {
   buchungen: Buchung[];
   onEdit: (buchung: Buchung) => void;
+  betriebe?: Betrieb[];
+  betriebId?: string;
+  onMove?: (buchung: Buchung, betriebId: string) => void;
+  onAssignCategory?: (buchung: Buchung, kategorieId: string) => void;
 }) {
   return (
     <ul className="divide-y">
@@ -19,28 +29,45 @@ export function BuchungenList({
         const einnahme = b.typ === "einnahme";
         const ohneKategorie = !einnahme && !b.kategorieId;
         return (
-          <li key={b.id}>
-            <button
-              type="button"
-              onClick={() => onEdit(b)}
-              className="flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left transition-colors duration-150 active:bg-surface"
-            >
+          <li key={b.id} className="flex items-center">
+            <div className="flex min-h-14 min-w-0 flex-1 items-center gap-3 px-4 py-2.5">
               <span className="min-w-0 flex-1">
-                <span data-privacy className="block truncate text-sm font-medium">
-                  {b.bezeichnung}
-                </span>
-                <span className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <span className="num">{formatDatum(b.datum)}</span>
-                  <span aria-hidden className="text-border-strong">·</span>
-                  <span
-                    data-privacy
-                    className={cn("truncate", ohneKategorie && "text-missing-category")}
+                <button
+                  type="button"
+                  onClick={() => onEdit(b)}
+                  className="block max-w-full truncate text-left text-sm font-medium"
+                >
+                  <span data-privacy>{b.bezeichnung}</span>
+                </button>
+                <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+                  <button
+                    type="button"
+                    onClick={() => onEdit(b)}
+                    className="num shrink-0"
                   >
-                    {einnahme ? b.rechnungsnummer || artLabel(b) : artLabel(b)}
-                  </span>
+                    {formatDatum(b.datum)}
+                  </button>
+                  <span aria-hidden className="text-border-strong">·</span>
+                  {ohneKategorie && onAssignCategory ? (
+                    <MissingCategoryButton
+                      buchung={b}
+                      onAssign={onAssignCategory}
+                    />
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => onEdit(b)}
+                      data-privacy
+                      className="min-w-0 truncate text-left"
+                    >
+                      {einnahme ? b.rechnungsnummer || artLabel(b) : artLabel(b)}
+                    </button>
+                  )}
                 </span>
               </span>
-              <span
+              <button
+                type="button"
+                onClick={() => onEdit(b)}
                 data-privacy="strong"
                 title={
                   !einnahme && b.bruttoCent != null
@@ -54,8 +81,19 @@ export function BuchungenList({
               >
                 <span className="sr-only">{einnahme ? "Einnahme" : "Ausgabe"} </span>
                 {formatEuroSigned(einnahme ? b.betragCent : -b.betragCent)}
-              </span>
-            </button>
+              </button>
+            </div>
+            {onMove && (
+              <div className="pr-2">
+                <MoveBuchungMenu
+                  buchung={b}
+                  betriebe={betriebe}
+                  currentId={betriebId}
+                  size="icon"
+                  onMove={onMove}
+                />
+              </div>
+            )}
           </li>
         );
       })}

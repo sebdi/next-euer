@@ -3,9 +3,11 @@
 import { ArrowDown, ArrowUp, ChevronsUpDown, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Hint } from "@/components/ui/tooltip";
+import { MissingCategoryButton } from "@/components/buchungen/missing-category-button";
+import { MoveBuchungMenu } from "@/components/buchungen/move-buchung-menu";
 import { artLabel, getKategorie } from "@/lib/categories";
 import { formatDatum, formatEuro } from "@/lib/format";
-import type { Buchung } from "@/lib/types";
+import type { Betrieb, Buchung } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 export type SortKey =
@@ -36,12 +38,20 @@ export function BuchungenTable({
   onSort,
   onEdit,
   onDelete,
+  betriebe = [],
+  betriebId = "",
+  onMove,
+  onAssignCategory,
 }: {
   buchungen: Buchung[];
   sort: Sort;
   onSort: (key: SortKey) => void;
   onEdit: (buchung: Buchung) => void;
   onDelete: (buchung: Buchung) => void;
+  betriebe?: Betrieb[];
+  betriebId?: string;
+  onMove?: (buchung: Buchung, betriebId: string) => void;
+  onAssignCategory?: (buchung: Buchung, kategorieId: string) => void;
 }) {
   return (
     <table className="w-full table-fixed border-separate border-spacing-0 text-[13px]">
@@ -87,7 +97,7 @@ export function BuchungenTable({
               </th>
             );
           })}
-          <th className="w-[76px] rounded-tr-[5px] border-b bg-surface">
+          <th className="w-[112px] rounded-tr-[5px] border-b bg-surface">
             <span className="sr-only">Aktionen</span>
           </th>
         </tr>
@@ -103,17 +113,24 @@ export function BuchungenTable({
               className="group transition-colors duration-150 hover:bg-surface [&>td]:border-b last:[&>td]:border-b-0"
             >
               <td className="h-10 px-3">
-                <span
-                  data-privacy
-                  className={cn(
-                    "inline-block max-w-full truncate rounded-sm border px-1.5 py-px align-middle text-xs group-hover:bg-background",
-                    ohneKategorie
-                      ? "border-missing-category/40 bg-missing-category/15 text-missing-category"
-                      : "bg-surface text-muted-foreground",
-                  )}
-                >
-                  {artLabel(b)}
-                </span>
+                {ohneKategorie && onAssignCategory ? (
+                  <MissingCategoryButton
+                    buchung={b}
+                    onAssign={onAssignCategory}
+                  />
+                ) : (
+                  <span
+                    data-privacy
+                    className={cn(
+                      "inline-block max-w-full truncate rounded-sm border px-1.5 py-px align-middle text-xs group-hover:bg-background",
+                      ohneKategorie
+                        ? "border-missing-category/40 bg-missing-category/15 text-missing-category"
+                        : "bg-surface text-muted-foreground",
+                    )}
+                  >
+                    {artLabel(b)}
+                  </span>
+                )}
               </td>
               <td data-privacy className="num px-3 text-muted-foreground">
                 {b.konto || k?.konto || "–"}
@@ -164,6 +181,14 @@ export function BuchungenTable({
                       <Pencil className="size-3.5!" />
                     </Button>
                   </Hint>
+                  {onMove && (
+                    <MoveBuchungMenu
+                      buchung={b}
+                      betriebe={betriebe}
+                      currentId={betriebId}
+                      onMove={onMove}
+                    />
+                  )}
                   <Hint label="Löschen">
                     <Button
                       variant="ghost"

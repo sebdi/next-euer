@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { buchungenHref, businessSlug, betriebArtLabel, profilHref } from "@/lib/business-meta";
+import {
+  buchungenHref,
+  businessSlug,
+  betriebArtLabel,
+  profilHref,
+  savedBuchungHref,
+} from "@/lib/business-meta";
 import { resolveBusiness } from "@/lib/businesses";
 import { businessIdSchema, businessInputSchema } from "@/lib/validation";
 import type { Betrieb } from "@/lib/types";
@@ -60,6 +66,16 @@ describe("business labels", () => {
     expect(buchungenHref(A.id, 2026)).toBe(`/?betrieb=${A.id}&jahr=2026`);
     expect(profilHref(A.id, 2026)).toBe(`/profil?betrieb=${A.id}&jahr=2026`);
     expect(buchungenHref(undefined, 2026)).toBe("/?jahr=2026");
+  });
+
+  it("opens the destination after a booking moves to another business", () => {
+    expect(savedBuchungHref(A.id, 2026, B.id, "2026-11-17")).toBe(
+      `/?betrieb=${B.id}&jahr=2026`,
+    );
+    expect(savedBuchungHref(A.id, 2026, B.id, "2025-01-02")).toBe(
+      `/?betrieb=${B.id}&jahr=2025`,
+    );
+    expect(savedBuchungHref(A.id, 2026, A.id, "2026-11-17")).toBeNull();
   });
 
   it("labels both kinds", () => {
