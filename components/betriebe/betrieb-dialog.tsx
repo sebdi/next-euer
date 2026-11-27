@@ -22,9 +22,14 @@ import { Label } from "@/components/ui/label";
 import { Hint } from "@/components/ui/tooltip";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { BETRIEB_ARTEN } from "@/lib/business-meta";
+import { isSteuernummer } from "@/lib/steuernummer";
 import type { Betrieb, BetriebArt } from "@/lib/types";
 
-export type BetriebFormValues = { name: string; art: BetriebArt };
+export type BetriebFormValues = {
+  name: string;
+  art: BetriebArt;
+  steuernummer: string;
+};
 
 /** Betrieb anlegen oder bearbeiten. Dialog auf dem Desktop, Drawer auf dem Telefon. */
 export function BetriebDialog({
@@ -49,7 +54,7 @@ export function BetriebDialog({
   const desktop = useMediaQuery("(min-width: 768px)");
   const title = betrieb ? "Betrieb bearbeiten" : "Betrieb hinzufügen";
   const description = betrieb
-    ? "Name und Art dieser EÜR ändern."
+    ? "Name, Art und Steuernummer dieser EÜR ändern."
     : "Jeder Betrieb hat eine eigene EÜR mit eigenen Buchungen.";
 
   const form = (
@@ -109,18 +114,32 @@ function BetriebForm({
   const uid = useId();
   const [name, setName] = useState(betrieb?.name ?? "");
   const [art, setArt] = useState<BetriebArt>(betrieb?.art ?? "freiberuflich");
-  const [error, setError] = useState<string | undefined>();
+  const [steuernummer, setSteuernummer] = useState(betrieb?.steuernummer ?? "");
+  const [nameError, setNameError] = useState<string | undefined>();
+  const [taxError, setTaxError] = useState<string | undefined>();
   const belegt = (betrieb?.anzahlBuchungen ?? 0) > 0;
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!name.trim()) {
-      setError("Name fehlt.");
-      document.getElementById(`${uid}-name`)?.focus();
+    const missingName = name.trim() ? undefined : "Name fehlt.";
+    const invalidTax = isSteuernummer(steuernummer)
+      ? undefined
+      : "Steuernummer mit 10 bis 13 Ziffern eingeben.";
+    setNameError(missingName);
+    setTaxError(invalidTax);
+    if (missingName || invalidTax) {
+      document.getElementById(missingName ? `${uid}-name` : `${uid}-steuer`)?.focus();
       return;
     }
-    const errors = await onSubmit({ name: name.trim(), art });
-    if (errors) setError(errors.name ?? errors.art);
+    const errors = await onSubmit({
+      name: name.trim(),
+      art,
+      steuernummer: steuernummer.trim(),
+    });
+    if (errors) {
+      setNameError(errors.name ?? errors.art);
+      setTaxError(errors.steuernummer);
+    }
   };
 
   const deleteButton = (
@@ -144,19 +163,47 @@ function BetriebForm({
             value={name}
             onChange={(e) => {
               setName(e.target.value);
-              setError(undefined);
+              setNameError(undefined);
             }}
             placeholder="z. B. Beratung oder Onlineshop"
             autoComplete="off"
             autoFocus={!betrieb}
             maxLength={60}
             disabled={pending}
-            aria-invalid={Boolean(error)}
-            aria-describedby={error ? `${uid}-error` : undefined}
+            aria-invalid={Boolean(nameError)}
+            aria-describedby={nameError ? `${uid}-error` : undefined}
           />
-          {error && (
+          {nameError && (
             <p id={`${uid}-error`} role="alert" className="text-xs text-destructive">
-              {error}
+              {nameError}
+            </p>
+          )}
+        </div>
+        <div className="grid gap-1.5">
+          <Label htmlFor={`${uid}-steuer`}>Steuernummer</Label>
+          <Input
+            id={`${uid}-steuer`}
+            data-privacy="strong"
+            value={steuernummer}
+            onChange={(e) => {
+              setSteuernummer(e.target.value);
+              setTaxError(undefined);
+            }}
+            placeholder="z. B. 12/345/67890"
+            autoComplete="off"
+            maxLength={20}
+            disabled={pending}
+            aria-invalid={Boolean(taxError)}
+            aria-describedby={taxError ? `${uid}-steuer-error` : `${uid}-steuer-hint`}
+            className="num"
+          />
+          {taxError ? (
+            <p id={`${uid}-steuer-error`} role="alert" className="text-xs text-destructive">
+              {taxError}
+            </p>
+          ) : (
+            <p id={`${uid}-steuer-hint`} className="text-xs text-muted-foreground">
+              Optional, nur für diesen Betrieb. Leer lassen, um sie zu entfernen.
             </p>
           )}
         </div>

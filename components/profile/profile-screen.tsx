@@ -17,7 +17,7 @@ import { Header } from "@/components/header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { buchungenHref, profilHref, rememberBetrieb } from "@/lib/business-meta";
+import { betriebArtLabel, buchungenHref, profilHref, rememberBetrieb } from "@/lib/business-meta";
 import { centToInput, formatEuro, formatEuroSigned, formatTaxRate } from "@/lib/format";
 import { expectedIncomeTaxCents, parseTaxRateInput } from "@/lib/tax";
 import type { AppUser, Betrieb, YearTotals } from "@/lib/types";
@@ -151,6 +151,39 @@ export function ProfileScreen({
             <span data-privacy> · @{user.login}</span>
           ) : null}
         </p>
+
+        {betrieb && (
+          <section aria-label="Betrieb" className="mt-6 rounded-md border">
+            <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
+              <div className="min-w-0">
+                <h2 className="truncate text-sm font-medium">{betrieb.name}</h2>
+                <p className="mt-1 text-[13px] text-muted-foreground">
+                  {betriebArtLabel(betrieb.art)}
+                </p>
+              </div>
+              <Button
+                type="button"
+                onClick={() => setBetriebDialog({ open: true, betrieb })}
+              >
+                Bearbeiten
+              </Button>
+            </div>
+            <dl className="px-4 py-3">
+              <div className="flex items-baseline justify-between gap-4">
+                <dt className="text-xs text-muted-foreground">Steuernummer</dt>
+                <dd
+                  data-privacy="strong"
+                  className={cn(
+                    "text-[13px]",
+                    betrieb.steuernummer ? "num" : "text-muted-foreground",
+                  )}
+                >
+                  {betrieb.steuernummer || "nicht hinterlegt"}
+                </dd>
+              </div>
+            </dl>
+          </section>
+        )}
 
         <section
           aria-label={`Steuerschätzung ${jahr}`}

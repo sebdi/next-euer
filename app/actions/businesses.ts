@@ -16,7 +16,7 @@ import {
   USER_ERROR,
 } from "@/lib/validation";
 
-type BusinessInput = { name: string; art: BetriebArt };
+type BusinessInput = { name: string; art: BetriebArt; steuernummer?: string };
 
 export async function createBusinessAction(
   input: BusinessInput,

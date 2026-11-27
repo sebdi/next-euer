@@ -2,6 +2,7 @@ import { z } from "zod";
 import { ACCOUNTING_CATEGORIES, isAccountingCategory } from "./categories";
 import { isValidIsoDate } from "./dates";
 import { bewirtungAbziehbarCents, parseBetrag } from "./money";
+import { isSteuernummer } from "./steuernummer";
 import { parseTaxRateInput } from "./tax";
 
 export const USER_ERROR = {
@@ -201,6 +202,12 @@ export const businessInputSchema = z
       .min(1, "Name fehlt.")
       .max(60, "Name ist zu lang."),
     art: z.enum(["freiberuflich", "gewerblich"], "Art wählen."),
+    steuernummer: z
+      .string()
+      .trim()
+      .max(20, "Steuernummer ist zu lang.")
+      .refine(isSteuernummer, "Steuernummer mit 10 bis 13 Ziffern eingeben.")
+      .default(""),
   })
   .strict();
 

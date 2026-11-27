@@ -14,12 +14,14 @@ const A: Betrieb = {
   id: "11111111-1111-4111-8111-111111111111",
   name: "Freiberuflich",
   art: "freiberuflich",
+  steuernummer: null,
   anzahlBuchungen: 3,
 };
 const B: Betrieb = {
   id: "22222222-2222-4222-8222-222222222222",
   name: "Onlineshop",
   art: "gewerblich",
+  steuernummer: "12/345/67890",
   anzahlBuchungen: 0,
 };
 
@@ -37,7 +39,39 @@ describe("businessInputSchema", () => {
     expect(businessInputSchema.parse({ name: "  Beratung ", art: "gewerblich" })).toEqual({
       name: "Beratung",
       art: "gewerblich",
+      steuernummer: "",
     });
+  });
+
+  it("keeps an optional Steuernummer and rejects other tax ids", () => {
+    expect(
+      businessInputSchema.parse({
+        name: "Beratung",
+        art: "freiberuflich",
+        steuernummer: "  12/345/67890 ",
+      }).steuernummer,
+    ).toBe("12/345/67890");
+    expect(
+      businessInputSchema.parse({
+        name: "Beratung",
+        art: "freiberuflich",
+        steuernummer: "1234567890123",
+      }).steuernummer,
+    ).toBe("1234567890123");
+    expect(
+      businessInputSchema.safeParse({
+        name: "Beratung",
+        art: "freiberuflich",
+        steuernummer: "123456789",
+      }).success,
+    ).toBe(false);
+    expect(
+      businessInputSchema.safeParse({
+        name: "Beratung",
+        art: "freiberuflich",
+        steuernummer: "DE123456789",
+      }).success,
+    ).toBe(false);
   });
 
   it("rejects empty names, unknown kinds and extra fields", () => {

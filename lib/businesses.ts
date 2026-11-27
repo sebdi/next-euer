@@ -8,12 +8,14 @@ function toBetrieb(row: {
   id: string;
   name: string;
   kind: string;
+  taxNumber?: string | null;
   _count?: { transactions: number };
 }): Betrieb {
   return {
     id: row.id,
     name: row.name,
     art: row.kind === "gewerblich" ? "gewerblich" : "freiberuflich",
+    steuernummer: row.taxNumber?.trim() || null,
     anzahlBuchungen: row._count?.transactions ?? 0,
   };
 }
@@ -58,20 +60,29 @@ export async function businessExists(id: string): Promise<boolean> {
 export async function createBusiness(input: {
   name: string;
   art: BetriebArt;
+  steuernummer?: string;
 }): Promise<Betrieb> {
   const row = await getPrisma().business.create({
-    data: { name: input.name, kind: input.art },
+    data: {
+      name: input.name,
+      kind: input.art,
+      taxNumber: input.steuernummer?.trim() || null,
+    },
   });
   return toBetrieb(row);
 }
 
 export async function updateBusiness(
   id: string,
-  input: { name: string; art: BetriebArt },
+  input: { name: string; art: BetriebArt; steuernummer?: string },
 ): Promise<Betrieb> {
   const row = await getPrisma().business.update({
     where: { id },
-    data: { name: input.name, kind: input.art },
+    data: {
+      name: input.name,
+      kind: input.art,
+      taxNumber: input.steuernummer?.trim() || null,
+    },
   });
   return toBetrieb(row);
 }

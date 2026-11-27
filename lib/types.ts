@@ -53,6 +53,8 @@ export interface Betrieb {
   id: string;
   name: string;
   art: BetriebArt;
+  /** Steuernummer dieses Betriebs, falls hinterlegt */
+  steuernummer: string | null;
   /** Anzahl aller Buchungen über alle Jahre */
   anzahlBuchungen: number;
 }
