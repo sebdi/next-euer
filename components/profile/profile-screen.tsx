@@ -58,15 +58,7 @@ export function ProfileScreen({
 
   const setJahr = (next: number) => {
     startTransition(() => {
-      router.push(profilHref(betrieb?.id, next));
-    });
-  };
-
-  const setBetrieb = (id: string) => {
-    if (id === betrieb?.id) return;
-    rememberBetrieb(id);
-    startTransition(() => {
-      router.push(profilHref(id, jahr));
+      router.push(profilHref(undefined, next));
     });
   };
 
@@ -91,7 +83,7 @@ export function ProfileScreen({
       } else {
         toast.success(`${result.data.name} angelegt`);
         rememberBetrieb(result.data.id);
-        startTransition(() => router.push(profilHref(result.data.id, jahr)));
+        startTransition(() => router.push(profilHref(undefined, jahr)));
       }
       return null;
     } finally {
@@ -112,8 +104,8 @@ export function ProfileScreen({
       toast.success(`${target.name} gelöscht`);
       setBetriebDialog((current) => ({ ...current, open: false }));
       const next = betriebe.find((item) => item.id !== target.id);
-      if (next) rememberBetrieb(next.id);
-      startTransition(() => router.push(profilHref(next?.id, jahr)));
+      if (next && betrieb?.id === target.id) rememberBetrieb(next.id);
+      startTransition(() => router.push(profilHref(undefined, jahr)));
     } finally {
       setSaving(false);
     }
@@ -131,17 +123,6 @@ export function ProfileScreen({
         onJahrChange={setJahr}
         user={user}
         homeHref={buchungenHref(betrieb?.id, jahr)}
-        betrieb={
-          betrieb
-            ? {
-                betrieb,
-                betriebe,
-                onSelect: setBetrieb,
-                onAdd: () => setBetriebDialog({ open: true }),
-                onEdit: () => setBetriebDialog({ open: true, betrieb }),
-              }
-            : undefined
-        }
       />
       <main className="mx-auto max-w-6xl px-4 pt-6 pb-16 md:px-6 md:pt-8">
         <h1 className="text-2xl font-semibold tracking-tight">Profil</h1>
@@ -152,36 +133,52 @@ export function ProfileScreen({
           ) : null}
         </p>
 
-        {betrieb && (
-          <section aria-label="Betrieb" className="mt-6 rounded-md border">
+        {betriebe.length > 0 && (
+          <section aria-label="Betriebe" className="mt-6 rounded-md border">
             <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
               <div className="min-w-0">
-                <h2 className="truncate text-sm font-medium">{betrieb.name}</h2>
+                <h2 className="text-sm font-medium">Betriebe</h2>
                 <p className="mt-1 text-[13px] text-muted-foreground">
-                  {betriebArtLabel(betrieb.art)}
+                  Jeder Betrieb hat eine eigene EÜR und eine eigene Steuernummer.
                 </p>
               </div>
               <Button
                 type="button"
-                onClick={() => setBetriebDialog({ open: true, betrieb })}
+                className="shrink-0"
+                onClick={() => setBetriebDialog({ open: true })}
               >
-                Bearbeiten
+                Hinzufügen
               </Button>
             </div>
-            <dl className="px-4 py-3">
-              <div className="flex items-baseline justify-between gap-4">
-                <dt className="text-xs text-muted-foreground">Steuernummer</dt>
-                <dd
-                  data-privacy="strong"
-                  className={cn(
-                    "text-[13px]",
-                    betrieb.steuernummer ? "num" : "text-muted-foreground",
-                  )}
-                >
-                  {betrieb.steuernummer || "nicht hinterlegt"}
-                </dd>
-              </div>
-            </dl>
+            <ul className="divide-y">
+              {betriebe.map((item) => (
+                <li key={item.id} className="flex items-center gap-3 px-4 py-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">{item.name}</p>
+                    <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                      {betriebArtLabel(item.art)}
+                      <span aria-hidden className="text-border-strong">
+                        {" "}
+                        ·{" "}
+                      </span>
+                      <span
+                        data-privacy="strong"
+                        className={cn(item.steuernummer && "num text-foreground")}
+                      >
+                        {item.steuernummer || "nicht hinterlegt"}
+                      </span>
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    className="shrink-0"
+                    onClick={() => setBetriebDialog({ open: true, betrieb: item })}
+                  >
+                    Bearbeiten
+                  </Button>
+                </li>
+              ))}
+            </ul>
           </section>
         )}
 
