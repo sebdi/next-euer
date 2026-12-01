@@ -110,6 +110,7 @@ export function BuchungenTable({
           const k = getKategorie(b.kategorieId, categories);
           const ohneKategorie = b.typ === "ausgabe" && !b.kategorieId;
           const rechnungsnummer = b.typ === "einnahme" ? b.rechnungsnummer : undefined;
+          const konto = b.konto || k?.konto;
           return (
             <tr
               key={b.id}
@@ -135,8 +136,8 @@ export function BuchungenTable({
                   </span>
                 )}
               </td>
-              <td data-privacy className="num px-3 text-muted-foreground">
-                {b.konto || k?.konto || "–"}
+              <td data-privacy className="num truncate px-3 text-muted-foreground" title={konto}>
+                {konto || "–"}
               </td>
               <td
                 data-privacy
