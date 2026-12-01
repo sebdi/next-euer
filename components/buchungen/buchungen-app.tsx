@@ -478,6 +478,12 @@ export function BuchungenApp({
             />
           ) : (
             <>
+              <div className="overflow-hidden rounded-t-[5px]">
+                <Totals
+                  einnahmenCent={totals.incomeCents}
+                  ausgabenCent={totals.expenseCents}
+                />
+              </div>
               <div className="hidden md:block">
                 <BuchungenTable
                   buchungen={sichtbar}
@@ -499,12 +505,6 @@ export function BuchungenApp({
                   betriebId={betrieb?.id}
                   onMove={betrieb ? handleMove : undefined}
                   onAssignCategory={handleAssignCategory}
-                />
-              </div>
-              <div className="overflow-hidden rounded-b-[5px]">
-                <Totals
-                  einnahmenCent={totals.incomeCents}
-                  ausgabenCent={totals.expenseCents}
                 />
               </div>
             </>

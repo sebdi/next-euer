@@ -11,7 +11,7 @@ export function Totals({
   const ergebnis = einnahmenCent - ausgabenCent;
 
   return (
-    <dl className="grid divide-y border-t border-border-strong bg-surface sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+    <dl className="grid divide-y border-b border-border-strong bg-surface sm:grid-cols-3 sm:divide-x sm:divide-y-0">
       <Cell label="Gesamte Einnahmen">{formatEuro(einnahmenCent)}</Cell>
       <Cell label="Gesamte Ausgaben">{formatEuro(ausgabenCent)}</Cell>
       <Cell label="Gewinn / Verlust" strong>

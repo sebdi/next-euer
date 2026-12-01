@@ -57,7 +57,7 @@ export function BuchungenTable({
     <table className="w-full table-fixed border-separate border-spacing-0 text-[13px]">
       <thead className="sticky top-0 z-10">
         <tr>
-          {COLUMNS.map((col, i) => {
+          {COLUMNS.map((col) => {
             const active = sort.key === col.key;
             const Icon = !active ? ChevronsUpDown : sort.dir === "asc" ? ArrowUp : ArrowDown;
             return (
@@ -70,7 +70,6 @@ export function BuchungenTable({
                 className={cn(
                   "h-9 border-b bg-surface px-3 text-xs font-medium",
                   col.numeric ? "text-right" : "text-left",
-                  i === 0 && "rounded-tl-[5px]",
                   col.className,
                 )}
               >
@@ -97,7 +96,7 @@ export function BuchungenTable({
               </th>
             );
           })}
-          <th className="w-[112px] rounded-tr-[5px] border-b bg-surface">
+          <th className="w-[112px] border-b bg-surface">
             <span className="sr-only">Aktionen</span>
           </th>
         </tr>
