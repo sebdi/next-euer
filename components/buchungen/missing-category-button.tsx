@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { config } from "@/config";
-import { KATEGORIEN } from "@/lib/categories";
 import type { Buchung } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { CategoryContext } from "./category-context";
 
 export function MissingCategoryButton({
   buchung,
@@ -16,6 +16,7 @@ export function MissingCategoryButton({
   onAssign: (buchung: Buchung, kategorieId: string) => void;
   className?: string;
 }) {
+  const categories = useContext(CategoryContext);
   const [open, setOpen] = useState(false);
   const label = config.appearance.missingCategory.label;
 
@@ -34,7 +35,7 @@ export function MissingCategoryButton({
       </PopoverTrigger>
       <PopoverContent className="w-64 p-1">
         <ul className="max-h-64 overflow-y-auto">
-          {KATEGORIEN.map((kategorie) => (
+          {categories.map((kategorie) => (
             <li key={kategorie.id}>
               <button
                 type="button"

@@ -1,4 +1,5 @@
 import { Prisma } from "@prisma/client";
+import { listAccounts, mergeAccounts } from "./accounts";
 import { getPrisma } from "./prisma";
 import { defaultAccountForCategory } from "./categories";
 import { isoDateToUtc, utcDateToIso, yearDateRange } from "./dates";
@@ -137,21 +138,24 @@ export async function listTransactionsForYear(
   return rows.map(toBuchung);
 }
 
-export async function listEntrySuggestions(): Promise<EntrySuggestions> {
-  const rows = await getPrisma().transaction.findMany({
-    orderBy: [{ date: "desc" }, { createdAt: "desc" }],
-    take: 100,
-    select: {
-      category: true,
-      account: true,
-      description: true,
-      invoiceNumber: true,
-      incomeCents: true,
-      routeOrigin: true,
-      routeDestination: true,
-    },
-  });
-  return collectEntrySuggestions(
+export async function listEntrySuggestions(githubId: string): Promise<EntrySuggestions> {
+  const [accounts, rows] = await Promise.all([
+    listAccounts(githubId),
+    getPrisma().transaction.findMany({
+      orderBy: [{ date: "desc" }, { createdAt: "desc" }],
+      take: 100,
+      select: {
+        category: true,
+        account: true,
+        description: true,
+        invoiceNumber: true,
+        incomeCents: true,
+        routeOrigin: true,
+        routeDestination: true,
+      },
+    }),
+  ]);
+  const suggestions = collectEntrySuggestions(
     rows.map((row) => ({
       typ: row.incomeCents > 0n ? "einnahme" : "ausgabe",
       bezeichnung: row.description,
@@ -162,6 +166,11 @@ export async function listEntrySuggestions(): Promise<EntrySuggestions> {
       routeDestination: row.routeDestination ?? "",
     })),
   );
+  return {
+    ...suggestions,
+    expenseAccounts: mergeAccounts(suggestions.expenseAccounts, accounts),
+    incomeAccounts: mergeAccounts(suggestions.incomeAccounts, accounts),
+  };
 }
 
 /** Summen eines Jahres für einen Betrieb, ohne `businessId` über alle Betriebe. */

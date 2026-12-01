@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { KATEGORIEN } from "@/lib/categories";
 import { inputToDb } from "@/lib/transactions";
-import { buchungInputSchema, csvRowSchema, homeAddressSchema } from "@/lib/validation";
+import { buchungInputSchema, csvRowSchema, homeAddressSchema, makeBuchungInputSchema } from "@/lib/validation";
 
 describe("transaction validation", () => {
   const valid = {
@@ -34,6 +35,18 @@ describe("transaction validation", () => {
     expect(
       buchungInputSchema.safeParse({ ...valid, kategorieId: "Steuerberatung" }).success,
     ).toBe(false);
+  });
+
+  it("accepts a registered custom category for expenses only", () => {
+    const name = "Steuerberatung";
+    const schema = makeBuchungInputSchema([
+      ...KATEGORIEN,
+      { id: name, name, konto: "", typ: "ausgabe" },
+    ]);
+
+    expect(schema.parse({ ...valid, kategorieId: name }).kategorieId).toBe(name);
+    expect(schema.safeParse({ ...valid, kategorieId: name, typ: "einnahme" }).success).toBe(false);
+    expect(schema.safeParse(valid).success).toBe(true);
   });
 
   it("rejects zero and negative amounts", () => {

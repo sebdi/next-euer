@@ -8,6 +8,8 @@ import {
   deleteBusinessAction,
   updateBusinessAction,
 } from "@/app/actions/businesses";
+import { createAccountAction } from "@/app/actions/accounts";
+import { createCategoryAction } from "@/app/actions/categories";
 import { saveProfileAction } from "@/app/actions/profile";
 import {
   BetriebDialog,
@@ -20,8 +22,9 @@ import { Label } from "@/components/ui/label";
 import { betriebArtLabel, buchungenHref, profilHref, rememberBetrieb } from "@/lib/business-meta";
 import { centToInput, formatEuro, formatEuroSigned, formatTaxRate } from "@/lib/format";
 import { expectedIncomeTaxCents, parseTaxRateInput } from "@/lib/tax";
-import type { AppUser, Betrieb, YearTotals } from "@/lib/types";
+import type { AppUser, Betrieb, Kategorie, YearTotals } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { ProfileListSettings } from "./profile-list-settings";
 
 export function ProfileScreen({
   user,
@@ -34,6 +37,8 @@ export function ProfileScreen({
   anzahlBetriebe = 1,
   betrieb = null,
   betriebe = [],
+  categories,
+  accounts,
 }: {
   user: AppUser;
   jahr: number;
@@ -46,6 +51,8 @@ export function ProfileScreen({
   anzahlBetriebe?: number;
   betrieb?: Betrieb | null;
   betriebe?: Betrieb[];
+  categories: readonly Kategorie[] | null;
+  accounts: readonly string[] | null;
 }) {
   const mehrereBetriebe = anzahlBetriebe > 1;
   const router = useRouter();
@@ -181,6 +188,29 @@ export function ProfileScreen({
             </ul>
           </section>
         )}
+
+        <ProfileListSettings
+          title="Kategorien"
+          items={categories?.map(({ name }) => name) ?? null}
+          field="name"
+          label="Name der Kategorie"
+          maxLength={80}
+          buttonLabel="Kategorie hinzufügen"
+          successMessage="Kategorie hinzugefügt"
+          onAdd={createCategoryAction}
+        />
+
+        <ProfileListSettings
+          title="Konten"
+          items={accounts}
+          field="account"
+          label="Kontonummer"
+          maxLength={32}
+          buttonLabel="Konto hinzufügen"
+          successMessage="Konto hinzugefügt"
+          description="Konten aus vorhandenen Buchungen werden automatisch angezeigt."
+          onAdd={createAccountAction}
+        />
 
         <section
           aria-label={`Steuerschätzung ${jahr}`}

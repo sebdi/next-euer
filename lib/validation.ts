@@ -1,9 +1,10 @@
 import { z } from "zod";
-import { ACCOUNTING_CATEGORIES, isAccountingCategory } from "./categories";
+import { ACCOUNTING_CATEGORIES, getKategorie } from "./categories";
 import { isValidIsoDate } from "./dates";
 import { bewirtungAbziehbarCents, parseBetrag } from "./money";
 import { isSteuernummer } from "./steuernummer";
 import { parseTaxRateInput } from "./tax";
+import type { Kategorie } from "./types";
 
 export const USER_ERROR = {
   unauthorized: "Nicht angemeldet.",
@@ -27,7 +28,7 @@ const centsSchema = z
   .nonnegative("Betrag darf nicht negativ sein.")
   .max(Number.MAX_SAFE_INTEGER, "Betrag ist zu groß.");
 
-export const buchungInputSchema = z
+const buchungFieldsSchema = z
   .object({
     kategorieId: z.string().trim(),
     rechnungsnummer: z
@@ -51,8 +52,10 @@ export const buchungInputSchema = z
     rateCentsPerKm: z.number().int().positive().max(100_000).optional(),
     roundTrip: z.boolean().optional(),
   })
-  .strict()
-  .superRefine((value, ctx) => {
+  .strict();
+
+export const makeBuchungInputSchema = (categories?: readonly Kategorie[]) =>
+  buchungFieldsSchema.superRefine((value, ctx) => {
     const routeParts = [
       value.routeOrigin,
       value.routeDestination,
@@ -92,7 +95,7 @@ export const buchungInputSchema = z
           message: "Einnahmen haben keine Kategorie.",
         });
       }
-    } else if (value.kategorieId !== "" && !isAccountingCategory(value.kategorieId)) {
+    } else if (value.kategorieId !== "" && !getKategorie(value.kategorieId, categories)) {
       ctx.addIssue({
         code: "custom",
         path: ["kategorieId"],
@@ -123,6 +126,8 @@ export const buchungInputSchema = z
       });
     }
   });
+
+export const buchungInputSchema = makeBuchungInputSchema();
 
 export const transactionAmountsSchema = z
   .object({
@@ -225,7 +230,7 @@ export const filterSchema = z
   })
   .strict();
 
-export const csvRowSchema = z
+const csvRowFieldsSchema = z
   .object({
     category: z.string().trim(),
     account: z.string().trim().max(32),
@@ -243,8 +248,10 @@ export const csvRowSchema = z
       .max(64, "Rechnungsnummer ist zu lang.")
       .optional()
       .default(""),
-  })
-  .superRefine((value, ctx) => {
+  });
+
+export const makeCsvRowSchema = (categories?: readonly Kategorie[]) =>
+  csvRowFieldsSchema.superRefine((value, ctx) => {
     const income = value.incomeCents > 0 && value.expenseCents === 0;
     const expense = value.expenseCents > 0 && value.incomeCents === 0;
     if (!income && !expense) {
@@ -261,7 +268,7 @@ export const csvRowSchema = z
         message: "Einnahmen haben keine Kategorie.",
       });
     }
-    if (expense && value.category !== "" && !isAccountingCategory(value.category)) {
+    if (expense && value.category !== "" && !getKategorie(value.category, categories)) {
       ctx.addIssue({
         code: "custom",
         path: ["category"],
@@ -276,6 +283,8 @@ export const csvRowSchema = z
       });
     }
   });
+
+export const csvRowSchema = makeCsvRowSchema();
 
 export type BuchungInputParsed = z.infer<typeof buchungInputSchema>;
 export type CsvRowParsed = z.infer<typeof csvRowSchema>;

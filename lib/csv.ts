@@ -1,7 +1,8 @@
-import { ACCOUNTING_CATEGORIES } from "./categories";
+import { getKategorie } from "./categories";
+import type { Kategorie } from "./types";
 import { isoToGermanDate, parseFlexibleDate } from "./dates";
 import { formatCentsGerman, parseBetrag } from "./money";
-import { csvRowSchema, type CsvRowParsed } from "./validation";
+import { makeCsvRowSchema, type CsvRowParsed } from "./validation";
 
 export const CSV_HEADERS = [
   "Art",
@@ -25,6 +26,15 @@ export function csvCell(value: string): string {
   if (FORMULA_PREFIX.test(v)) v = `'${v}`;
   if (/[";\n\r]/.test(v)) return `"${v.replace(/"/g, '""')}"`;
   return v;
+}
+
+// CSV export escapes formula-like category names. Undo that only for a known category.
+export function readCsvCategory(value: string, categories?: readonly Kategorie[]): string {
+  const name = value.trim();
+  if (/^'+[=+@-]/.test(name) && getKategorie(name.slice(1), categories)) {
+    return name.slice(1);
+  }
+  return name;
 }
 
 export function parseCsv(
@@ -98,11 +108,12 @@ function headerIndex(header: string[]): Record<string, number> | null {
   return idx;
 }
 
-export function validateCsvText(text: string): {
+export function validateCsvText(text: string, categories?: readonly Kategorie[]): {
   headersOk: boolean;
   rows: CsvPreviewRow[];
   valid: CsvRowParsed[];
 } {
+  const csvRowSchema = makeCsvRowSchema(categories);
   const table = parseCsv(text);
   if (table.length === 0) {
     return {
@@ -161,13 +172,7 @@ export function validateCsvText(text: string): {
       }
       category = "";
     } else if (expense > 0 && income === 0) {
-      if (
-        category !== "" &&
-        !(ACCOUNTING_CATEGORIES as readonly string[]).includes(category)
-      ) {
-        rows.push({ line, error: "Unbekannte Kategorie." });
-        return;
-      }
+      category = readCsvCategory(category, categories);
       invoiceNumber = "";
     }
     if (invoiceNumber.length > 64) {
@@ -213,7 +218,7 @@ export function transactionsToCsv(
     [...CSV_HEADERS, OPTIONAL_INVOICE_HEADER].join(";"),
     ...rows.map((r) =>
       [
-        csvCell(r.category),
+        csvCell(/^'+[=+@-]/.test(r.category) ? `'${r.category}` : r.category),
         csvCell(r.account),
         csvCell(r.description),
         csvCell(isoToGermanDate(r.date)),

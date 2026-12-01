@@ -1,11 +1,13 @@
 "use client";
 
+import { useContext } from "react";
 import { MissingCategoryButton } from "@/components/buchungen/missing-category-button";
 import { MoveBuchungMenu } from "@/components/buchungen/move-buchung-menu";
 import { artLabel } from "@/lib/categories";
 import { formatDatum, formatEuro, formatEuroSigned } from "@/lib/format";
 import type { Betrieb, Buchung } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { CategoryContext } from "./category-context";
 
 /** Kompakte Buchungsliste für kleine Bildschirme */
 export function BuchungenList({
@@ -23,6 +25,8 @@ export function BuchungenList({
   onMove?: (buchung: Buchung, betriebId: string) => void;
   onAssignCategory?: (buchung: Buchung, kategorieId: string) => void;
 }) {
+  const categories = useContext(CategoryContext);
+
   return (
     <ul className="divide-y">
       {buchungen.map((b) => {
@@ -60,7 +64,7 @@ export function BuchungenList({
                       data-privacy
                       className="min-w-0 truncate text-left"
                     >
-                      {einnahme ? b.rechnungsnummer || artLabel(b) : artLabel(b)}
+                      {einnahme ? b.rechnungsnummer || artLabel(b, categories) : artLabel(b, categories)}
                     </button>
                   )}
                 </span>

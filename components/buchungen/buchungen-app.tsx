@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useContext, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Download, Plus, Search, Upload, X } from "lucide-react";
 import { toast } from "sonner";
@@ -29,7 +29,7 @@ import {
   rememberBetrieb,
   savedBuchungHref,
 } from "@/lib/business-meta";
-import { artLabel, getKategorie } from "@/lib/categories";
+import { artLabel } from "@/lib/categories";
 import type { ImportMapping } from "@/lib/csv-import";
 import type { EntrySuggestions } from "@/lib/suggestions";
 import type {
@@ -37,6 +37,7 @@ import type {
   Betrieb,
   Buchung,
   BuchungInput,
+  Kategorie,
   YearTotals,
 } from "@/lib/types";
 import { BuchungDialog } from "./buchung-dialog";
@@ -47,6 +48,7 @@ import { ConfirmDeleteDialog } from "./confirm-delete-dialog";
 import { EmptyState } from "./empty-state";
 import { ImportDialog } from "./import-dialog";
 import { Totals } from "./totals";
+import { CategoryContext } from "./category-context";
 
 const collator = new Intl.Collator("de");
 
@@ -61,12 +63,12 @@ function categoryInput(buchung: Buchung, kategorieId: string): BuchungInput {
   };
 }
 
-function compare(a: Buchung, b: Buchung, key: SortKey): number {
+function compare(a: Buchung, b: Buchung, key: SortKey, categories: readonly Kategorie[]): number {
   switch (key) {
     case "art":
       return collator.compare(
-        artLabel(a),
-        artLabel(b),
+        artLabel(a, categories),
+        artLabel(b, categories),
       );
     case "konto":
       return collator.compare(a.konto, b.konto);
@@ -110,6 +112,7 @@ export function BuchungenApp({
   homeAddress: string | null;
   suggestions: EntrySuggestions;
 }) {
+  const categories = useContext(CategoryContext);
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [suche, setSuche] = useState("");
@@ -132,17 +135,16 @@ export function BuchungenApp({
     const rows = buchungen.filter((b) => {
       if (kategorie && b.kategorieId !== kategorie) return false;
       if (!q) return true;
-      const k = getKategorie(b.kategorieId);
-      return `${b.bezeichnung} ${k?.name ?? ""} ${b.konto} ${b.rechnungsnummer ?? ""} ${artLabel(b)}`
+      return `${b.bezeichnung} ${b.konto} ${b.rechnungsnummer ?? ""} ${artLabel(b, categories)}`
         .toLocaleLowerCase("de")
         .includes(q);
     });
     const factor = sort.dir === "asc" ? 1 : -1;
     return rows.sort(
       (a, b) =>
-        factor * compare(a, b, sort.key) || b.datum.localeCompare(a.datum),
+        factor * compare(a, b, sort.key, categories) || b.datum.localeCompare(a.datum),
     );
-  }, [buchungen, suche, kategorie, sort]);
+  }, [buchungen, suche, kategorie, sort, categories]);
 
   const gefiltert = Boolean(suche.trim() || kategorie);
 

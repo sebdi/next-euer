@@ -1,9 +1,9 @@
 import { z } from "zod";
-import { ACCOUNTING_CATEGORIES } from "./categories";
-import { parseCsv, type CsvPreviewRow } from "./csv";
+import type { Kategorie } from "./types";
+import { parseCsv, readCsvCategory, type CsvPreviewRow } from "./csv";
 import { parseFlexibleDate } from "./dates";
 import { parseBetrag, parseSignedBetrag } from "./money";
-import { csvRowSchema, type CsvRowParsed } from "./validation";
+import { csvRowSchema, makeCsvRowSchema, type CsvRowParsed } from "./validation";
 
 export const IMPORT_FIELDS = [
   { id: "description", label: "Bezeichnung", required: true },
@@ -204,7 +204,7 @@ export function buildCsvRow(input: {
   categoryRaw: string;
   accountRaw: string;
   invoiceRaw: string;
-}): CsvPreviewRow {
+}, categories?: readonly Kategorie[], schema = csvRowSchema): CsvPreviewRow {
   const date = parseFlexibleDate(input.dateRaw);
   if (!date) return { line: input.line, error: "Datum ist ungültig." };
 
@@ -242,16 +242,14 @@ export function buildCsvRow(input: {
     }
     category = "";
   } else if (expense > 0 && income === 0) {
-    if (category !== "" && !(ACCOUNTING_CATEGORIES as readonly string[]).includes(category)) {
-      return { line: input.line, error: "Unbekannte Kategorie." };
-    }
+    category = readCsvCategory(category, categories);
     invoiceNumber = "";
   }
   if (invoiceNumber.length > 64) {
     return { line: input.line, error: "Rechnungsnummer ist zu lang." };
   }
 
-  const parsed = csvRowSchema.safeParse({
+  const parsed = schema.safeParse({
     category,
     account: input.accountRaw.trim(),
     description: input.description,
@@ -273,9 +271,11 @@ export function mapCsvTable(
   table: CsvTable,
   mapping: ImportMapping,
   hasHeader: boolean,
+  categories?: readonly Kategorie[],
 ): { rows: CsvPreviewRow[]; valid: CsvRowParsed[] } {
   const rows: CsvPreviewRow[] = [];
   const valid: CsvRowParsed[] = [];
+  const schema = makeCsvRowSchema(categories);
   table.rows.forEach((row, offset) => {
     const line = offset + (hasHeader ? 2 : 1);
     const built = buildCsvRow({
@@ -288,7 +288,7 @@ export function mapCsvTable(
       categoryRaw: cell(row, mapping.category) ?? "",
       accountRaw: cell(row, mapping.account) ?? "",
       invoiceRaw: cell(row, mapping.invoiceNumber) ?? "",
-    });
+    }, categories, schema);
     rows.push(built);
     if (built.data) valid.push(built.data);
   });

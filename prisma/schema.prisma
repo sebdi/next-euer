@@ -62,3 +62,21 @@ model Profile {
 
   @@map("profiles")
 }
+
+/// Custom expense categories shared by the businesses in this deployment.
+model CustomCategory {
+  nameKey String @id
+  name    String
+
+  @@map("custom_categories")
+}
+
+/// Extra account numbers saved by the authorized GitHub user.
+model ProfileAccount {
+  githubId   String
+  accountKey String
+  account    String
+
+  @@id([githubId, accountKey])
+  @@map("profile_accounts")
+}

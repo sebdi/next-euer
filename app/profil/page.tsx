@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
+import { listAccounts } from "@/lib/accounts";
+import { listCategories } from "@/lib/custom-categories";
 import { ProfileScreen } from "@/components/profile/profile-screen";
 import { requireUser } from "@/lib/auth/session";
 import { BETRIEB_COOKIE, listBusinesses, resolveBusiness } from "@/lib/businesses";
@@ -23,7 +25,11 @@ export default async function ProfilePage({
   const user = await requireUser();
   const params = await searchParams;
   const jahr = parseYearParam(params.jahr);
-  const cookieStore = await cookies();
+  const [cookieStore, categories, accounts] = await Promise.all([
+    cookies(),
+    listCategories().catch(() => null),
+    listAccounts(user.githubId).catch(() => null),
+  ]);
 
   let jahre = [jahr];
   let totals = { incomeCents: 0, expenseCents: 0, profitCents: 0 };
@@ -83,6 +89,8 @@ export default async function ProfilePage({
       anzahlBetriebe={anzahlBetriebe}
       betrieb={betrieb}
       betriebe={betriebe}
+      categories={categories}
+      accounts={accounts}
     />
   );
 }

@@ -43,10 +43,8 @@ export const KATEGORIEN: Kategorie[] = ACCOUNTING_CATEGORIES.map((name) => ({
   typ: "ausgabe",
 }));
 
-const byId = new Map(KATEGORIEN.map((k) => [k.id, k]));
-
-export function getKategorie(id: string): Kategorie | undefined {
-  return byId.get(id);
+export function getKategorie(id: string, categories: readonly Kategorie[] = KATEGORIEN): Kategorie | undefined {
+  return categories.find((category) => category.id === id);
 }
 
 export function isAccountingCategory(value: string): value is AccountingCategory {
@@ -58,9 +56,12 @@ export function defaultTypForCategory(_category: string): BuchungTyp {
 }
 
 /** Label shown in the list. Income has no expense category. */
-export function artLabel(buchung: { typ: BuchungTyp; kategorieId: string }): string {
+export function artLabel(
+  buchung: { typ: BuchungTyp; kategorieId: string },
+  categories?: readonly Kategorie[],
+): string {
   if (buchung.typ === "einnahme") return "Einnahme";
-  return getKategorie(buchung.kategorieId)?.name ?? config.appearance.missingCategory.label;
+  return getKategorie(buchung.kategorieId, categories)?.name ?? config.appearance.missingCategory.label;
 }
 
 export function defaultAccountForCategory(category: string): string {

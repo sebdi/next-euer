@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useContext, useId, useMemo, useState } from "react";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { cn } from "@/lib/utils";
 import { RadioGroup } from "radix-ui";
@@ -28,6 +28,7 @@ import { centToInput, formatEuro, heuteIso, parseBetrag } from "@/lib/format";
 import { bewirtungAbziehbarCents } from "@/lib/money";
 import { betriebArtLabel } from "@/lib/business-meta";
 import type { Betrieb, Buchung, BuchungInput, BuchungTyp } from "@/lib/types";
+import { CategoryContext } from "./category-context";
 
 type Errors = Partial<
   Record<
@@ -101,6 +102,7 @@ export function BuchungForm({
   homeAddress?: string | null;
   suggestions: EntrySuggestions;
 }) {
+  const categories = useContext(CategoryContext);
   const uid = useId();
   const desktop = useMediaQuery("(min-width: 768px)");
   const [typ, setTyp] = useState<BuchungTyp>(buchung?.typ ?? "ausgabe");
@@ -168,14 +170,10 @@ export function BuchungForm({
     () => filterTexts(passendeBuchungen.map((row) => row.bezeichnung), bezeichnung),
     [passendeBuchungen, bezeichnung],
   );
-  const kontoVorschlaege = useMemo(
-    () =>
-      filterTexts(
-        typ === "einnahme" ? suggestions.incomeAccounts : suggestions.expenseAccounts,
-        konto,
-      ),
-    [suggestions.expenseAccounts, suggestions.incomeAccounts, konto, typ],
-  );
+  const kontoVorschlaege = useMemo(() => {
+    const accounts = typ === "einnahme" ? suggestions.incomeAccounts : suggestions.expenseAccounts;
+    return konto.trim() ? filterTexts(accounts, konto) : accounts.slice(0, 6);
+  }, [suggestions.expenseAccounts, suggestions.incomeAccounts, konto, typ]);
   const rechnungsVorschlaege = useMemo(
     () => filterTexts(suggestions.invoices, rechnungsnummer),
     [suggestions.invoices, rechnungsnummer],
@@ -397,7 +395,7 @@ export function BuchungForm({
               onChange={(id) => {
                 setKategorieId(id);
                 clear("kategorie");
-                const k = id ? getKategorie(id) : undefined;
+                const k = id ? getKategorie(id, categories) : undefined;
                 setKonto((prev) => {
                   const previousDefault = kategorieId
                     ? defaultAccountForCategory(kategorieId)

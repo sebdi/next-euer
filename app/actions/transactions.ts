@@ -9,10 +9,11 @@ import {
   getTransaction,
   updateTransaction,
 } from "@/lib/transactions";
+import { listCategories } from "@/lib/custom-categories";
 import { businessExists } from "@/lib/businesses";
 import {
   businessIdSchema,
-  buchungInputSchema,
+  makeBuchungInputSchema,
   fieldErrorsFromZod,
   transactionIdSchema,
   USER_ERROR,
@@ -20,7 +21,7 @@ import {
 import type { Buchung, BuchungInput } from "@/lib/types";
 
 async function parseInput(input: BuchungInput) {
-  return buchungInputSchema.safeParse(input);
+  return makeBuchungInputSchema(await listCategories()).safeParse(input);
 }
 
 /** Prüft die Betriebs-ID und ob der Betrieb existiert. */
@@ -36,11 +37,11 @@ export async function createBuchungAction(
 ): Promise<ActionResult<Buchung>> {
   const user = await getAuthorizedUser();
   if (!user) return actionError(USER_ERROR.unauthorized);
-  const parsed = await parseInput(input);
-  if (!parsed.success) {
-    return actionError(USER_ERROR.validation, fieldErrorsFromZod(parsed.error));
-  }
   try {
+    const parsed = await parseInput(input);
+    if (!parsed.success) {
+      return actionError(USER_ERROR.validation, fieldErrorsFromZod(parsed.error));
+    }
     const businessId = await checkBusiness(betriebId);
     if (!businessId) return actionError(USER_ERROR.businessNotFound);
     const data = await createTransaction(businessId, parsed.data);
@@ -61,11 +62,11 @@ export async function updateBuchungAction(
   if (!user) return actionError(USER_ERROR.unauthorized);
   const idParsed = transactionIdSchema.safeParse(id);
   if (!idParsed.success) return actionError(USER_ERROR.notFound);
-  const parsed = await parseInput(input);
-  if (!parsed.success) {
-    return actionError(USER_ERROR.validation, fieldErrorsFromZod(parsed.error));
-  }
   try {
+    const parsed = await parseInput(input);
+    if (!parsed.success) {
+      return actionError(USER_ERROR.validation, fieldErrorsFromZod(parsed.error));
+    }
     const existing = await getTransaction(idParsed.data);
     if (!existing) return actionError(USER_ERROR.notFound);
     let businessId: string | undefined;

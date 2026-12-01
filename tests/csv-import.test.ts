@@ -5,6 +5,8 @@ import {
   mappingProblem,
   readCsvTable,
 } from "@/lib/csv-import";
+import { transactionsToCsv } from "@/lib/csv";
+import { KATEGORIEN } from "@/lib/categories";
 import { parseSignedBetrag } from "@/lib/money";
 
 describe("generic CSV import", () => {
@@ -47,6 +49,38 @@ describe("generic CSV import", () => {
     const result = mapCsvTable(loaded.table, mapping, true);
     expect(result.valid[0]?.invoiceNumber).toBe("RE-9");
     expect(result.valid[0]?.incomeCents).toBe(1000);
+  });
+
+  it("imports a custom expense category when it is in the catalog", () => {
+    const name = "Steuerberatung";
+    const loaded = readCsvTable(
+      "Art;Konto;Bezeichnung;Datum;Einnahmen;Ausgaben\nSteuerberatung;;Beratung;15.01.2026;;25,00\n",
+      true,
+    );
+    if (!("table" in loaded)) throw new Error("table missing");
+    const mapping = guessImportMapping(loaded.table.headers);
+
+    expect(mapCsvTable(loaded.table, mapping, true).rows[0]?.error).toBe("Unbekannte Kategorie.");
+    const result = mapCsvTable(loaded.table, mapping, true, [
+      ...KATEGORIEN,
+      { id: name, name, konto: "", typ: "ausgabe" },
+    ]);
+    expect(result.valid[0]).toMatchObject({ category: name, expenseCents: 2500 });
+  });
+
+  it("round-trips formula-like category names through CSV", () => {
+    const names = ["+ Gebühren", "'+ Gebühren"];
+    const csv = transactionsToCsv(names.map((category) => ({
+      category, account: "", description: "Gebühren", date: "2026-01-15",
+      incomeCents: 0, expenseCents: 2500,
+    })));
+    const loaded = readCsvTable(csv, true);
+    if (!("table" in loaded)) throw new Error("table missing");
+    const result = mapCsvTable(loaded.table, guessImportMapping(loaded.table.headers), true, [
+      ...KATEGORIEN,
+      ...names.map((name) => ({ id: name, name, konto: "", typ: "ausgabe" as const })),
+    ]);
+    expect(result.valid.map((row) => row.category)).toEqual(names);
   });
 
   it("can treat the first row as data", () => {

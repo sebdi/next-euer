@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useContext, useId, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -32,6 +32,7 @@ import {
 } from "@/lib/csv-import";
 import { isoToGermanDate } from "@/lib/dates";
 import { formatEuro } from "@/lib/format";
+import { CategoryContext } from "./category-context";
 
 export function ImportDialog({
   open,
@@ -129,10 +130,11 @@ function ImportForm({
 
   const problem =
     table && mapping ? mappingProblem(mapping, table.headers.length) : null;
+  const categories = useContext(CategoryContext);
   const preview = useMemo(() => {
     if (!table || !mapping || problem) return null;
-    return mapCsvTable(table, mapping, hasHeader);
-  }, [table, mapping, problem, hasHeader]);
+    return mapCsvTable(table, mapping, hasHeader, categories);
+  }, [table, mapping, problem, hasHeader, categories]);
   const stats = useMemo(() => {
     if (!preview) return null;
     return {

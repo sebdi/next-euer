@@ -1,5 +1,6 @@
 "use client";
 
+import { useContext } from "react";
 import { ArrowDown, ArrowUp, ChevronsUpDown, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Hint } from "@/components/ui/tooltip";
@@ -9,6 +10,7 @@ import { artLabel, getKategorie } from "@/lib/categories";
 import { formatDatum, formatEuro } from "@/lib/format";
 import type { Betrieb, Buchung } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { CategoryContext } from "./category-context";
 
 export type SortKey =
   | "art"
@@ -53,6 +55,8 @@ export function BuchungenTable({
   onMove?: (buchung: Buchung, betriebId: string) => void;
   onAssignCategory?: (buchung: Buchung, kategorieId: string) => void;
 }) {
+  const categories = useContext(CategoryContext);
+
   return (
     <table className="w-full table-fixed border-separate border-spacing-0 text-[13px]">
       <thead className="sticky top-0 z-10">
@@ -103,7 +107,7 @@ export function BuchungenTable({
       </thead>
       <tbody>
         {buchungen.map((b) => {
-          const k = getKategorie(b.kategorieId);
+          const k = getKategorie(b.kategorieId, categories);
           const ohneKategorie = b.typ === "ausgabe" && !b.kategorieId;
           const rechnungsnummer = b.typ === "einnahme" ? b.rechnungsnummer : undefined;
           return (
@@ -127,7 +131,7 @@ export function BuchungenTable({
                         : "bg-surface text-muted-foreground",
                     )}
                   >
-                    {artLabel(b)}
+                    {artLabel(b, categories)}
                   </span>
                 )}
               </td>

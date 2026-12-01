@@ -1,5 +1,8 @@
 import { cookies } from "next/headers";
 import { BuchungenApp } from "@/components/buchungen/buchungen-app";
+import { CategoryProvider } from "@/components/buchungen/category-context";
+import { KATEGORIEN } from "@/lib/categories";
+import { listCategories } from "@/lib/custom-categories";
 import { requireUser } from "@/lib/auth/session";
 import {
   BETRIEB_COOKIE,
@@ -35,6 +38,7 @@ export default async function Page({
   let loadError: string | null = null;
   let homeAddress: string | null = null;
   let suggestions: EntrySuggestions = emptyEntrySuggestions;
+  let categories = KATEGORIEN;
   let betriebe: Betrieb[] = [];
   let betrieb: Betrieb | null = null;
 
@@ -51,11 +55,12 @@ export default async function Page({
       params.betrieb,
       cookieStore.get(BETRIEB_COOKIE)?.value,
     );
-    [buchungen, jahre, totals, suggestions] = await Promise.all([
+    [buchungen, jahre, totals, suggestions, categories] = await Promise.all([
       listTransactionsForYear(betrieb.id, jahr),
       listYears(betrieb.id),
       totalsForYear(jahr, betrieb.id),
-      listEntrySuggestions(),
+      listEntrySuggestions(user.githubId),
+      listCategories(),
     ]);
   } catch {
     loadError = "Buchungen konnten nicht geladen werden.";
@@ -66,21 +71,23 @@ export default async function Page({
   }
 
   return (
-    <BuchungenApp
-      user={{
-        name: user.name,
-        login: user.login,
-        avatarUrl: user.avatarUrl,
-      }}
-      jahr={jahr}
-      jahre={jahre}
-      betrieb={betrieb}
-      betriebe={betriebe}
-      buchungen={buchungen}
-      totals={totals}
-      loadError={loadError}
-      homeAddress={homeAddress}
-      suggestions={suggestions}
-    />
+    <CategoryProvider categories={categories}>
+      <BuchungenApp
+        user={{
+          name: user.name,
+          login: user.login,
+          avatarUrl: user.avatarUrl,
+        }}
+        jahr={jahr}
+        jahre={jahre}
+        betrieb={betrieb}
+        betriebe={betriebe}
+        buchungen={buchungen}
+        totals={totals}
+        loadError={loadError}
+        homeAddress={homeAddress}
+        suggestions={suggestions}
+      />
+    </CategoryProvider>
   );
 }

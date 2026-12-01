@@ -10,6 +10,7 @@ import {
   readCsvTable,
   type ImportMapping,
 } from "@/lib/csv-import";
+import { listCategories } from "@/lib/custom-categories";
 import { businessExists } from "@/lib/businesses";
 import { importRows } from "@/lib/transactions";
 import { businessIdSchema, USER_ERROR } from "@/lib/validation";
@@ -58,18 +59,18 @@ export async function importCsvAction(
   const problem = mappingProblem(mapping, loaded.table.headers.length);
   if (problem) return actionError(problem);
 
-  const preview = mapCsvTable(loaded.table, mapping, hasHeader);
-  const invalid = preview.rows.filter((r) => r.error);
-  if (invalid.length > 0) {
-    return actionError(
-      `${invalid.length} ${invalid.length === 1 ? "Zeile ist" : "Zeilen sind"} ungültig. Import abgebrochen.`,
-    );
-  }
-  if (preview.valid.length === 0) {
-    return actionError("Die Datei enthält keine Buchungen.");
-  }
-
   try {
+    const preview = mapCsvTable(loaded.table, mapping, hasHeader, await listCategories());
+    const invalid = preview.rows.filter((r) => r.error);
+    if (invalid.length > 0) {
+      return actionError(
+        `${invalid.length} ${invalid.length === 1 ? "Zeile ist" : "Zeilen sind"} ungültig. Import abgebrochen.`,
+      );
+    }
+    if (preview.valid.length === 0) {
+      return actionError("Die Datei enthält keine Buchungen.");
+    }
+
     if (!(await businessExists(betrieb.data))) {
       return actionError(USER_ERROR.businessNotFound);
     }

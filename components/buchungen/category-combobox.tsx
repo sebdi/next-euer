@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { Check, ChevronsUpDown } from "lucide-react";
 import {
   Command,
@@ -16,7 +16,8 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { config } from "@/config";
-import { KATEGORIEN, getKategorie } from "@/lib/categories";
+import { getKategorie } from "@/lib/categories";
+import { CategoryContext } from "./category-context";
 import { cn } from "@/lib/utils";
 
 export function CategoryCombobox({
@@ -42,7 +43,8 @@ export function CategoryCombobox({
   "aria-label"?: string;
 }) {
   const [open, setOpen] = useState(false);
-  const selected = value ? getKategorie(value) : undefined;
+  const categories = useContext(CategoryContext);
+  const selected = value ? getKategorie(value, categories) : undefined;
 
   const select = (next: string | null) => {
     onChange(next);
@@ -92,7 +94,7 @@ export function CategoryCombobox({
                 {!value && <Check className="size-3.5" aria-hidden />}
               </CommandItem>
             )}
-            {KATEGORIEN.map((k) => (
+            {categories.map((k) => (
               <CommandItem
                 key={k.id}
                 value={`${k.name} ${k.konto}`}
