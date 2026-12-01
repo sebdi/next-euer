@@ -48,6 +48,8 @@ Create a Postgres database and attach it to the Vercel project. [Neon](https://v
 
 Use a pooled connection string for the running app. On Neon that is the host that contains `-pooler`. Do not point two unrelated deployments at the same database if you want their books kept apart.
 
+Prisma uses a direct connection for migrations so it can acquire its advisory lock. It uses `DIRECT_URL` first, then `DATABASE_URL_UNPOOLED`. If neither is set, the Prisma config derives the direct hostname from a pooled Neon `DATABASE_URL`. For other pooled PostgreSQL providers, set `DIRECT_URL` to the direct connection to the same database.
+
 If the first deployment already failed because the database was not connected yet, open the project, confirm `DATABASE_URL` is present, and redeploy.
 
 ### 3. Create a GitHub OAuth app
