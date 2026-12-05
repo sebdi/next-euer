@@ -65,6 +65,7 @@ export async function deleteBusinessAction(id: string): Promise<ActionResult> {
   try {
     const result = await deleteBusiness(idParsed.data);
     if (!result.ok) {
+      if (result.reason === "hasAssets") return actionError("Der Betrieb enthält noch Anlagen.");
       return actionError(
         result.reason === "hasTransactions"
           ? "Der Betrieb enthält noch Buchungen."

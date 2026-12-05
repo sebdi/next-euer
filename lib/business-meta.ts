@@ -19,7 +19,7 @@ export function rememberBetrieb(id: string) {
   }
 }
 
-function pageHref(path: "/" | "/profil", betriebId: string | undefined, jahr: number): string {
+function pageHref(path: "/" | "/profil" | "/anlagen", betriebId: string | undefined, jahr: number): string {
   const params = new URLSearchParams();
   if (betriebId) params.set("betrieb", betriebId);
   params.set("jahr", String(jahr));
@@ -28,6 +28,10 @@ function pageHref(path: "/" | "/profil", betriebId: string | undefined, jahr: nu
 
 export function buchungenHref(betriebId: string | undefined, jahr: number): string {
   return pageHref("/", betriebId, jahr);
+}
+
+export function anlagenHref(betriebId: string | undefined, jahr: number): string {
+  return pageHref("/anlagen", betriebId, jahr);
 }
 
 export function profilHref(betriebId: string | undefined, jahr: number): string {

@@ -18,6 +18,8 @@ model Business {
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
   transactions Transaction[]
+  assets       Asset[]
+
 
   @@map("businesses")
 }
@@ -95,4 +97,19 @@ model Receipt {
 
   @@index([transactionId])
   @@map("receipts")
+}
+
+model Asset {
+  id              String   @id @default(uuid()) @db.Uuid
+  businessId      String   @db.Uuid
+  business        Business @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  inventoryNumber String
+  description     String
+  category        String
+  acquiredOn      DateTime @db.Date
+  costCents       BigInt
+  usefulLifeYears Int
+
+  @@unique([businessId, inventoryNumber])
+  @@map("assets")
 }

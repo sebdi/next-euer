@@ -89,19 +89,20 @@ export async function updateBusiness(
 
 export type DeleteBusinessResult =
   | { ok: true }
-  | { ok: false; reason: "notFound" | "hasTransactions" | "last" };
+  | { ok: false; reason: "notFound" | "hasTransactions" | "hasAssets" | "last" };
 
 /** Löscht nur leere Betriebe und nie den letzten. */
 export async function deleteBusiness(id: string): Promise<DeleteBusinessResult> {
   return getPrisma().$transaction(async (tx) => {
     const existing = await tx.business.findUnique({
       where: { id },
-      select: { id: true, _count: { select: { transactions: true } } },
+      select: { id: true, _count: { select: { transactions: true, assets: true } } },
     });
     if (!existing) return { ok: false, reason: "notFound" };
     if (existing._count.transactions > 0) {
       return { ok: false, reason: "hasTransactions" };
     }
+    if (existing._count.assets > 0) return { ok: false, reason: "hasAssets" };
     if ((await tx.business.count()) <= 1) return { ok: false, reason: "last" };
     await tx.business.delete({ where: { id } });
     return { ok: true };

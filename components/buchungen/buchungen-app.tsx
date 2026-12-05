@@ -1,6 +1,7 @@
 "use client";
 
 import { useContext, useMemo, useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Download, Plus, Search, Upload, X } from "lucide-react";
 import { toast } from "sonner";
@@ -25,6 +26,7 @@ import {
 } from "@/components/betriebe/betrieb-dialog";
 import {
   betriebArtLabel,
+  anlagenHref,
   buchungenHref,
   rememberBetrieb,
   savedBuchungHref,
@@ -393,6 +395,11 @@ export function BuchungenApp({
       />
 
       <main className="mx-auto max-w-6xl px-4 pt-6 pb-16 md:px-6 md:pt-8">
+        {betrieb && (
+          <Link href={anlagenHref(betrieb.id, jahr)} className="mb-3 inline-block text-sm underline">
+            Anlagenverzeichnis
+          </Link>
+        )}
         <div className="flex items-start justify-between gap-4 md:items-end">
           <div className="min-w-0">
             <h1 className="text-2xl font-semibold tracking-tight">Buchungen</h1>
