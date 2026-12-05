@@ -230,7 +230,11 @@ export function BuchungenApp({
   const openEdit = (buchung: Buchung) => setDialog({ open: true, buchung });
   const closeDialog = () => setDialog((d) => ({ ...d, open: false }));
 
-  const handleSubmit = async (input: BuchungInput, zielBetriebId: string) => {
+  const handleSubmit = async (
+    input: BuchungInput,
+    zielBetriebId: string,
+    attachment?: FormData,
+  ) => {
     if (saving) return { form: "Bitte warten…" };
     if (!betrieb) return { form: "Kein Betrieb gewählt." };
     const ziel = zielBetriebId || betrieb.id;
@@ -241,8 +245,9 @@ export function BuchungenApp({
             dialog.buchung.id,
             input,
             ziel !== betrieb.id ? ziel : undefined,
+            attachment,
           )
-        : await createBuchungAction(ziel, input);
+        : await createBuchungAction(ziel, input, attachment);
       if (!result.ok) {
         toast.error(result.error);
         return result.fieldErrors ?? { form: result.error };
@@ -288,7 +293,7 @@ export function BuchungenApp({
     if (saving || !betrieb || zielId === betrieb.id) return;
     setSaving(true);
     try {
-      const { id, ...input } = buchung;
+      const { id, receipts: _receipts, ...input } = buchung;
       const result = await updateBuchungAction(id, input, zielId);
       if (!result.ok) {
         toast.error(result.error);

@@ -10,12 +10,18 @@ import {
   profitCents,
 } from "./money";
 import { collectEntrySuggestions, type EntrySuggestions } from "./suggestions";
-import type { Buchung, BuchungInput, YearTotals } from "./types";
+import type { Buchung, BuchungInput, ReceiptSummary, YearTotals } from "./types";
 import type { CsvRowParsed } from "./validation";
 import { fingerprintRow } from "./csv";
 
+const receiptMetadata = {
+  select: { id: true, filename: true },
+  orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+} satisfies Prisma.Transaction$receiptsArgs;
+
 export function toBuchung(row: {
   id: string;
+  receipts?: ReceiptSummary[];
   category: string;
   account: string;
   description: string;
@@ -37,6 +43,7 @@ export function toBuchung(row: {
     row.grossCents == null ? undefined : bigintToCents(row.grossCents);
   return {
     id: row.id,
+    ...(row.receipts ? { receipts: row.receipts } : {}),
     typ: einnahme ? "einnahme" : "ausgabe",
     kategorieId: einnahme ? "" : row.category,
     konto: row.account,
@@ -134,6 +141,7 @@ export async function listTransactionsForYear(
   const rows = await prisma.transaction.findMany({
     where: { businessId, date: { gte: range.gte, lt: range.lt } },
     orderBy: [{ date: "desc" }, { category: "asc" }, { account: "asc" }],
+    include: { receipts: receiptMetadata },
   });
   return rows.map(toBuchung);
 }
@@ -199,9 +207,11 @@ export async function totalsForYear(
 export async function createTransaction(
   businessId: string,
   input: BuchungInput,
+  receipt?: Prisma.ReceiptCreateWithoutTransactionInput,
 ): Promise<Buchung> {
   const created = await getPrisma().transaction.create({
-    data: { ...inputToDb(input), businessId },
+    data: { ...inputToDb(input), businessId, receipts: receipt && { create: receipt } },
+    include: { receipts: receiptMetadata },
   });
   return toBuchung(created);
 }
@@ -211,10 +221,16 @@ export async function updateTransaction(
   id: string,
   input: BuchungInput,
   businessId?: string,
+  receipt?: Prisma.ReceiptCreateWithoutTransactionInput,
 ): Promise<Buchung> {
   const updated = await getPrisma().transaction.update({
     where: { id },
-    data: { ...inputToDb(input), ...(businessId ? { businessId } : {}) },
+    data: {
+      ...inputToDb(input),
+      ...(businessId ? { businessId } : {}),
+      receipts: receipt && { create: receipt },
+    },
+    include: { receipts: receiptMetadata },
   });
   return toBuchung(updated);
 }

@@ -2,9 +2,10 @@
 
 import { useContext, useId, useMemo, useState } from "react";
 import { useMediaQuery } from "@/hooks/use-media-query";
+import { RECEIPT_ACCEPT, RECEIPT_LIMIT, RECEIPT_SIZE_ERROR } from "@/lib/receipt-format";
 import { cn } from "@/lib/utils";
 import { RadioGroup } from "radix-ui";
-import { House } from "lucide-react";
+import { Download, House } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -39,6 +40,7 @@ type Errors = Partial<
     | "konto"
     | "route"
     | "rate"
+    | "receipt"
     | "rechnungsnummer"
     | "betrieb",
     string
@@ -92,6 +94,7 @@ export function BuchungForm({
   onSubmit: (
     input: BuchungInput,
     betriebId: string,
+    attachment?: FormData,
   ) => Promise<Record<string, string> | null>;
   /** Alle Betriebe; das Feld erscheint erst ab zwei */
   betriebe?: Betrieb[];
@@ -206,6 +209,9 @@ export function BuchungForm({
     event.preventDefault();
     const cent = parseBetrag(betrag);
     const next: Errors = {};
+    const file = new FormData(event.currentTarget).get("receipt");
+    const hasFile = file instanceof File && Boolean(file.name);
+    if (hasFile && file.size > RECEIPT_LIMIT) next.receipt = RECEIPT_SIZE_ERROR;
     if (!bezeichnung.trim()) next.bezeichnung = "Bezeichnung fehlt.";
     if (!/^\d{4}-\d{2}-\d{2}$/.test(datum)) next.datum = "Datum fehlt.";
     if (cent === null) next.betrag = "Betrag wie 1.234,56 eingeben.";
@@ -213,7 +219,7 @@ export function BuchungForm({
     setErrors(next);
 
     const firstInvalid = (
-      ["bezeichnung", "kategorie", "datum", "betrag"] as const
+      ["bezeichnung", "kategorie", "datum", "betrag", "receipt"] as const
     ).find((k) => next[k]);
     if (firstInvalid) {
       document.getElementById(`${uid}-${firstInvalid}`)?.focus();
@@ -221,6 +227,8 @@ export function BuchungForm({
     }
     let serverErrors: Record<string, string> | null = null;
     try {
+      const attachment = hasFile ? new FormData() : undefined;
+      if (attachment && file instanceof File) attachment.set("receipt", file);
       const brutto = erfasstBrutto ? cent! : undefined;
       serverErrors = await onSubmit({
         typ,
@@ -241,7 +249,7 @@ export function BuchungForm({
               roundTrip,
             }
           : {}),
-      }, zielBetrieb);
+      }, zielBetrieb, attachment);
     } catch {
       setErrors({ bezeichnung: "Die Buchung konnte nicht gespeichert werden." });
       return;
@@ -255,6 +263,7 @@ export function BuchungForm({
         konto: serverErrors.konto,
         rechnungsnummer: serverErrors.rechnungsnummer,
         betrieb: serverErrors.betrieb,
+        receipt: serverErrors.receipt,
       };
       setErrors(mapped);
     }
@@ -646,6 +655,41 @@ export function BuchungForm({
             )}
           </Field>
         </div>
+        <Field
+          id={`${uid}-receipt`}
+          label="Beleg hinzufügen"
+          error={errors.receipt}
+          hint="PDF, JPG oder PNG, bis zu 4 MB pro Datei."
+        >
+          {(field) => (
+            <Input
+              {...field}
+              name="receipt"
+              type="file"
+              accept={RECEIPT_ACCEPT}
+              disabled={pending}
+              onChange={() => clear("receipt")}
+              data-privacy
+              className="py-1 file:mr-2 file:text-sm file:font-medium"
+            />
+          )}
+        </Field>
+        {Boolean(buchung?.receipts?.length) && (
+          <ul aria-label="Gespeicherte Belege" className="space-y-2">
+            {buchung?.receipts?.map((receipt) => (
+              <li key={receipt.id}>
+                <a
+                  href={`/api/receipts/${receipt.id}`}
+                  data-privacy
+                  className="inline-flex max-w-full items-center gap-2 text-sm underline"
+                >
+                  <Download aria-hidden className="size-4 shrink-0" />
+                  <span className="truncate">{receipt.filename}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
       <div className="flex shrink-0 flex-col-reverse gap-2 border-t bg-surface px-4 py-3 md:flex-row md:items-center md:px-5 md:rounded-b-lg">

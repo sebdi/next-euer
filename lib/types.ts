@@ -9,8 +9,11 @@ export interface Kategorie {
   typ: BuchungTyp;
 }
 
+export type ReceiptSummary = { id: string; filename: string };
+
 export interface Buchung {
   id: string;
+  receipts?: ReceiptSummary[];
   typ: BuchungTyp;
   /** Empty for income and for an expense without a category. */
   kategorieId: string;
@@ -32,7 +35,7 @@ export interface Buchung {
   roundTrip?: boolean;
 }
 
-export type BuchungInput = Omit<Buchung, "id">;
+export type BuchungInput = Omit<Buchung, "id" | "receipts">;
 
 export interface YearTotals {
   incomeCents: number;

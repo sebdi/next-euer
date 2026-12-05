@@ -39,6 +39,7 @@ export function BuchungDialog({
   onSubmit: (
     input: BuchungInput,
     betriebId: string,
+    attachment?: FormData,
   ) => Promise<Record<string, string> | null>;
   onDelete?: () => void;
   homeAddress?: string | null;

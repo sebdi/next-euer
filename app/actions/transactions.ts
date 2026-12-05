@@ -18,6 +18,7 @@ import {
   transactionIdSchema,
   USER_ERROR,
 } from "@/lib/validation";
+import { readReceipt } from "@/lib/receipt-format";
 import type { Buchung, BuchungInput } from "@/lib/types";
 
 async function parseInput(input: BuchungInput) {
@@ -34,6 +35,7 @@ async function checkBusiness(betriebId: string): Promise<string | null> {
 export async function createBuchungAction(
   betriebId: string,
   input: BuchungInput,
+  attachment?: FormData,
 ): Promise<ActionResult<Buchung>> {
   const user = await getAuthorizedUser();
   if (!user) return actionError(USER_ERROR.unauthorized);
@@ -44,7 +46,9 @@ export async function createBuchungAction(
     }
     const businessId = await checkBusiness(betriebId);
     if (!businessId) return actionError(USER_ERROR.businessNotFound);
-    const data = await createTransaction(businessId, parsed.data);
+    const upload = await readReceipt(attachment);
+    if (!upload.ok) return actionError(upload.error, { receipt: upload.error });
+    const data = await createTransaction(businessId, parsed.data, upload.receipt);
     revalidatePath("/");
     return { ok: true, data };
   } catch {
@@ -57,6 +61,7 @@ export async function updateBuchungAction(
   input: BuchungInput,
   /** Zielbetrieb, um die Buchung zu verschieben */
   betriebId?: string,
+  attachment?: FormData,
 ): Promise<ActionResult<Buchung>> {
   const user = await getAuthorizedUser();
   if (!user) return actionError(USER_ERROR.unauthorized);
@@ -75,7 +80,9 @@ export async function updateBuchungAction(
       if (!checked) return actionError(USER_ERROR.businessNotFound);
       businessId = checked;
     }
-    const data = await updateTransaction(idParsed.data, parsed.data, businessId);
+    const upload = await readReceipt(attachment);
+    if (!upload.ok) return actionError(upload.error, { receipt: upload.error });
+    const data = await updateTransaction(idParsed.data, parsed.data, businessId, upload.receipt);
     revalidatePath("/");
     return { ok: true, data };
   } catch {
