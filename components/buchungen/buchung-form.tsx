@@ -5,13 +5,14 @@ import { useMediaQuery } from "@/hooks/use-media-query";
 import { RECEIPT_ACCEPT, RECEIPT_LIMIT, RECEIPT_SIZE_ERROR } from "@/lib/receipt-format";
 import { cn } from "@/lib/utils";
 import { RadioGroup } from "radix-ui";
-import { Download, House } from "lucide-react";
+import { House } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { filterTexts, type EntrySuggestions } from "@/lib/suggestions";
 import { CategoryCombobox } from "./category-combobox";
+import { ReceiptList } from "./receipt-list";
 import { SuggestInput } from "./suggest-input";
 import {
   defaultAccountForCategory,
@@ -674,22 +675,9 @@ export function BuchungForm({
             />
           )}
         </Field>
-        {Boolean(buchung?.receipts?.length) && (
-          <ul aria-label="Gespeicherte Belege" className="space-y-2">
-            {buchung?.receipts?.map((receipt) => (
-              <li key={receipt.id}>
-                <a
-                  href={`/api/receipts/${receipt.id}`}
-                  data-privacy
-                  className="inline-flex max-w-full items-center gap-2 text-sm underline"
-                >
-                  <Download aria-hidden className="size-4 shrink-0" />
-                  <span className="truncate">{receipt.filename}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        )}
+        {buchung?.receipts?.length ? (
+          <ReceiptList bookingId={buchung.id} receipts={buchung.receipts} disabled={pending} />
+        ) : null}
       </div>
 
       <div className="flex shrink-0 flex-col-reverse gap-2 border-t bg-surface px-4 py-3 md:flex-row md:items-center md:px-5 md:rounded-b-lg">
