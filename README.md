@@ -9,18 +9,21 @@ NextEÜR is a personal ledger, not tax software. It does not file with ELSTER, d
 ## What you can do
 
 - Sign in with GitHub. Only the numeric GitHub user ID you configure is accepted.
+- Keep separate books for several businesses, each with its own EÜR, type (freiberuflich or gewerblich), and optional Steuernummer. A booking can be moved to another business.
 - Keep a home address and a personal marginal tax rate on the profile page. The profile estimates income tax for the selected year as the EÜR profit multiplied by that rate.
 - Record income and expenses in whole euro cents, with German category names and an optional account number. While typing, previously used descriptions, accounts, invoice numbers, and route addresses are proposed.
+- Attach receipts to a booking as PDF, JPG, or PNG, up to 4 MB per file. They are stored in your database.
+- Keep an asset register (Anlagenverzeichnis) per business. It calculates linear depreciation by month and the remaining book value. It does not create bookings, so enter the yearly Abschreibung yourself.
 - Switch calendar years and see income, expenses, and profit or loss for the whole year.
 - Search, sort, and filter the list. On a desktop you get a table. On a phone you get a list.
 - Switch light and dark mode, and blur amounts and personal details when someone is looking at your screen.
-- Import and export a year as semicolon-separated CSV.
+- Import and export the bookings of one business and year as semicolon-separated CSV.
 - For **Bewirtungskosten**, enter the gross amount. The booking stores 70% of it, which is the deductible share, and keeps the gross amount so you can edit it later.
 - For **Fahrtkosten**, enter a start and a destination. The app asks a routing service for the driving distance and fills in the amount from a kilometre rate. The default rate is 0,30 €/km. You can mark the trip as a return journey, which doubles that distance. A home address saved in the account menu can be inserted as the start or the destination.
 
-Expenses can use a category: Abschreibungen, Bewirtungskosten, Bürobedarf, Fahrtkosten, Fortbildungen, Homeoffice, Internet und Telefon, Laufende EDV Kosten, Öffentliche und andere, Übernachtungskosten, or Verpflegung. A missing category is marked in the table. Income has no category and can store an optional invoice number. Suggested account numbers are placeholders. Use the chart of accounts you actually keep.
+Expenses can use a category: Abschreibungen, Bewirtungskosten, Bürobedarf, Fahrtkosten, Fortbildungen, Homeoffice, Internet und Telefon, Laufende EDV Kosten, Öffentliche und andere, Übernachtungskosten, or Verpflegung. You can add your own categories and account numbers on the profile page. A missing category is marked in the table. Income has no category and can store an optional invoice number. Suggested account numbers are placeholders. Use the chart of accounts you actually keep.
 
-The app does not calculate VAT, income tax, or other deduction limits.
+The income tax figure is only an estimate: profit multiplied by the rate you enter, without solidarity surcharge or church tax. The app does not calculate VAT or other deduction limits.
 
 ## Deploy on Vercel
 
@@ -104,7 +107,7 @@ You need Node.js 20.19 or newer and a PostgreSQL database.
 git clone https://github.com/sebdi/next-euer.git
 cd next-euer
 cp .env.example .env
-npm install
+npm ci
 ```
 
 Create an empty database, put its URL in `DATABASE_URL`, and fill in the GitHub and `AUTH_SECRET` values from the table above. For a local OAuth callback, register `http://localhost:3000/api/auth/callback/github`. You can omit `AUTH_URL` locally.
@@ -154,7 +157,7 @@ The stored distance is the one-way trip. A return journey doubles that distance 
 
 ## CSV import and export
 
-Export downloads `nexteuer-YYYY.csv` for the selected calendar year. It includes every booking of that year, including ones hidden by the current search.
+Export downloads `nexteuer-BUSINESS-YYYY.csv` for the selected business and calendar year, for example `nexteuer-mein-betrieb-2026.csv`. It includes every booking of that business and year, including ones hidden by the current search.
 
 - UTF-8 with a byte-order mark
 - Semicolon-separated
@@ -168,6 +171,24 @@ Import accepts a comma, semicolon, or tab-separated file. In the dialog, map its
 
 The 70% Bewirtungskosten reduction applies when you enter a booking in the form. A CSV import stores the amounts in the file as they are.
 
+## Backups
+
+**The CSV export is not a full backup.** It covers one business and one year, and it leaves out receipts, the asset register, businesses, profile settings, the gross amount of Bewirtungskosten, and the route details of Fahrtkosten.
+
+Back up the PostgreSQL database itself. Everything NextEÜR stores is in there, including the receipt files. With the PostgreSQL client tools installed and `DIRECT_URL` set in your shell to the direct (not pooled) connection string:
+
+```bash
+pg_dump --format=custom --no-owner --file=nexteuer.dump "$DIRECT_URL"
+```
+
+`pg_dump` must be at least as new as the database server. To check a backup, restore it into a separate, empty database whose URL is in `RESTORE_URL`:
+
+```bash
+pg_restore --no-owner --dbname="$RESTORE_URL" nexteuer.dump
+```
+
+The dump contains your complete records in readable form. Keep it somewhere private, outside this repository, and make a new one regularly and before every update. Deleting a booking also deletes its receipts, and the app cannot bring them back.
+
 ## Security
 
 - Pages, the export route, and server actions check the session on the server and allow only the configured GitHub user ID.
@@ -176,14 +197,16 @@ The 70% Bewirtungskosten reduction applies when you enter a booking in the form.
 - Database queries go through Prisma.
 - Secrets belong in environment variables. Bookings belong in your database.
 - Errors shown in the app do not include stack traces or raw database messages.
+- Report vulnerabilities privately as described in [SECURITY.md](./SECURITY.md).
 - This repository must not contain real bookings or production credentials.
 
 ## Limits
 
 - NextEÜR does not give tax advice and does not connect to DATEV or ELSTER.
-- It does not calculate VAT, income tax, or deduction limits other than the 70% Bewirtungskosten share entered in the form.
+- The expected income tax is a rough estimate, not a tax calculation.
+- It does not calculate VAT or deduction limits other than the 70% Bewirtungskosten share entered in the form.
 - It does not claim GoBD certification or audit-proof archiving.
-- You keep your own backups and your own access to Vercel, GitHub, and the database.
+- You keep your own [backups](#backups) and your own access to Vercel, GitHub, and the database.
 
 ## License
 
