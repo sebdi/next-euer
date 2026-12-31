@@ -113,3 +113,25 @@ model Asset {
   @@unique([businessId, inventoryNumber])
   @@map("assets")
 }
+
+/// One personal token or OAuth connection. Only digests of credentials are stored.
+model McpGrant {
+  id           String   @id @default(uuid()) @db.Uuid
+  githubId     String
+  name         String
+  resource     String
+  readOnly     Boolean
+  createdAt    DateTime @default(now())
+  expiresAt    DateTime
+  accessHash   String?  @unique
+  accessUntil  DateTime?
+  offline      Boolean  @default(false)
+  refreshHash  String?  @unique
+  clientId     String?
+  redirectUri  String?
+  challenge    String?
+  codeHash     String?  @unique
+
+  @@index([githubId, expiresAt])
+  @@map("mcp_grants")
+}

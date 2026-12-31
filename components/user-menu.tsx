@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Avatar } from "radix-ui";
-import { ExternalLink, LogOut, Settings } from "lucide-react";
+import { ExternalLink, KeyRound, LogOut, Settings } from "lucide-react";
 import { signOutAction } from "@/app/actions/auth";
 import {
   DropdownMenu,
@@ -62,6 +62,11 @@ export function UserMenu({
         <DropdownMenuItem asChild>
           <Link href={profilHref(betriebId, jahr)}>
             <Settings /> Profil
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href="/mcp">
+            <KeyRound /> MCP & API-Tokens
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>

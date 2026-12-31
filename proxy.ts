@@ -4,6 +4,13 @@ import { isAllowedGitHubUserId } from "@/lib/auth/allowlist";
 
 function isPublicPath(pathname: string) {
   return (
+    pathname === "/api/mcp" ||
+    pathname === "/oauth/authorize" ||
+    pathname === "/oauth/register" ||
+    pathname === "/oauth/token" ||
+    pathname === "/.well-known/oauth-authorization-server" ||
+    pathname === "/.well-known/oauth-protected-resource" ||
+    pathname === "/.well-known/oauth-protected-resource/api/mcp" ||
     pathname === "/login" ||
     pathname.startsWith("/api/auth") ||
     pathname === "/favicon.ico"

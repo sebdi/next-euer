@@ -25,6 +25,20 @@ Expenses can use a category: Abschreibungen, Bewirtungskosten, Bürobedarf, Fahr
 
 The income tax figure is only an estimate: profit multiplied by the rate you enter, without solidarity surcharge or church tax. The app does not calculate VAT or other deduction limits.
 
+## Connect an MCP client
+
+Use the Streamable HTTP endpoint `https://YOUR_DOMAIN/api/mcp` or `http://localhost:3000/api/mcp` locally. Set `AUTH_URL` to the public origin and run `npm run db:migrate` for an existing installation. The Vercel build already runs migrations.
+
+Add the URL to a client that supports OAuth dynamic registration and PKCE (S256). Sign in with the allowed GitHub account, check the callback address and approve the connection. Public clients can register HTTPS or loopback HTTP callbacks. Use these scopes when configuring the client.
+
+- `euer:read` is the default. It allows `list_businesses`, `list_categories`, `list_transactions` and `get_year_totals` across all businesses.
+- Add `euer:write` to enable `create_transaction`. Amounts are integer euro cents. The server applies the same booking validation as the app.
+- Add `offline_access` for rotating refresh tokens. Access tokens last up to one hour. Refreshing replaces both tokens and the connection expires after 30 days.
+
+For clients without OAuth, open **MCP & API-Tokens** in the account menu. Create a named token for up to 365 days and copy it when shown. Send it as `Authorization: Bearer <token>`. Tokens default to read-only. You can revoke personal tokens and OAuth connections in the same menu, including after signing out and back in.
+
+The endpoint also accepts a valid Auth.js session as a bearer token with write access. Browser cookies alone do not authenticate MCP requests. A copied session remains usable until its JWT expires, even after sign-out. Prefer a separate revocable token for each client.
+
 ## Deploy on Vercel
 
 Each person deploys a separate Vercel project and a separate database. Fork this repository if you want your own Git history. You can also deploy it directly.

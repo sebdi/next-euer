@@ -28,7 +28,7 @@ const centsSchema = z
   .nonnegative("Betrag darf nicht negativ sein.")
   .max(Number.MAX_SAFE_INTEGER, "Betrag ist zu groß.");
 
-const buchungFieldsSchema = z
+export const buchungFieldsSchema = z
   .object({
     kategorieId: z.string().trim(),
     rechnungsnummer: z
